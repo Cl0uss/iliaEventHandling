@@ -1,0 +1,24 @@
+name: Airport - Automatic Tests
+
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile C++
+        run: g++ -std=c++17 -shared -fPIC airport.cpp test_bridge.cpp -o airport.so
+
+      - name: Run Python tests
+        run: python3 test.py
