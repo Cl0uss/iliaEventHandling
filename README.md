@@ -1,12 +1,12 @@
 # Airport Management System
 
-C++ practice: Exception Handling and Event Handling.
+Python practice: Exception Handling and Event Handling.
 
 ## Your task
 
-Read [Instructions.pdf](Instructions.pdf). Complete TODO 1–9 in `airport.cpp`.
-Do not change `airport.hpp`, `test_bridge.cpp`, `test.py`, or the workflow.
-The header provides Passenger, Flight, and the custom exception interfaces.
+Read [Instructions.pdf](Instructions.pdf). Complete TODO 1–9 in `airport.py`.
+Do not change `test.py` or the workflow.
+The starter provides Passenger, Flight, and custom exception classes.
 
 ## First-time setup
 
@@ -22,23 +22,22 @@ git push -u origin name-surname
 Replace the placeholders with your actual repository URL, folder, and name.
 If you already have a personal branch, switch to it instead.
 
-## Test locally (Linux / WSL)
+## Test locally
 
-You need g++ (C++17) and Python 3. No Python packages are required.
+You need Python 3 (no external packages).
 
 ```bash
-g++ -std=c++17 -shared -fPIC airport.cpp test_bridge.cpp -o airport.so
 python3 test.py
 ```
 
-The starter compiles but intentionally fails most tests.
+The starter runs but intentionally fails most tests.
 The target is 48/48 tests. Read the expected and received values on failure.
 
 ## Submit
 
 ```bash
 git branch --show-current
-git add airport.cpp
+git add airport.py
 git commit -m "Complete airport system"
 git push
 ```

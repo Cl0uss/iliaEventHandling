@@ -1,16 +1,5 @@
-import ctypes as C
-from pathlib import Path
 import sys
-
-lib = C.CDLL(str(Path(__file__).resolve().with_name('airport.so')))
-IntPtr = C.POINTER(C.c_int)
-Listener = C.CFUNCTYPE(None, *([C.c_int] * 7))
-lib.inspect_events.argtypes = [C.c_int, IntPtr, IntPtr, IntPtr, C.c_int, IntPtr]
-lib.inspect_events.restype = C.c_int
-lib.run_events.argtypes = [C.c_int, IntPtr, IntPtr, IntPtr, C.c_int, Listener]
-lib.run_events.restype = C.c_int
-lib.check_message.argtypes = [C.c_int]
-lib.check_message.restype = C.c_int
+import airport as a
 
 passed = failed = 0
 
@@ -19,11 +8,28 @@ def check(name, actual, expected):
     global passed, failed
     if actual == expected:
         passed += 1
-        print(f'PASS: {name}')
+        print(f"PASS: {name}")
     else:
         failed += 1
-        print(f'FAIL: {name}\n  Expected: {expected}\n  Received: {actual}')
+        print(f"FAIL: {name}\n  Expected: {expected}\n  Received: {actual}")
 
+
+ERRORS = [
+    (a.InvalidWeightException, 'Invalid luggage weight'),
+    (a.OverweightException, 'Luggage exceeds 23 kg'),
+    (a.FlightFullException, 'Flight is full'),
+    (a.InvalidTicketException, 'Invalid ticket'),
+    (a.AlreadyCheckedInException, 'Already checked in'),
+    (a.CheckInRequiredException, 'Check-in required'),
+    (a.BoardingClosedException, 'Boarding is closed'),
+    (a.FlightDepartedException, 'Flight has departed'),
+    (a.AlreadyBookedException, 'Ticket already booked'),
+    (a.AlreadyBoardedException, 'Already boarded'),
+    (a.LuggageRequiredException, 'Luggage check required'),
+    (a.BoardingNotClosedException, 'Close boarding first'),
+]
+STATUS = {cls: code for code, (cls, _) in enumerate(ERRORS, 1)}
+STATUS[ValueError] = 13
 
 B, I, L, P, CLOS, D = range(1, 7)
 
@@ -97,38 +103,80 @@ callback_cases = [
 ]
 
 
+def state(flight):
+    return (flight.phase, flight.capacity, {i: vars(p).copy() for i, p in flight.passengers.items()})
+
+
+def inspect_events(capacity, events):
+    # Call the actual methods directly, independent of the student's dispatcher.
+    flight = a.Flight(capacity)
+    log = []
+    for code, pid, weight in events:
+        before = state(flight)
+        status = 0
+        try:
+            if code == B:
+                flight.book_ticket(pid)
+            elif code == I:
+                flight.check_in(pid)
+            elif code == L:
+                flight.check_luggage(pid, weight)
+            elif code == P:
+                flight.board_passenger(pid)
+            elif code == CLOS:
+                flight.close_boarding()
+            elif code == D:
+                flight.departure()
+            else:
+                flight.handle_event(code, pid, weight)
+        except Exception as exc:
+            status = STATUS.get(type(exc), 99)
+        if status and before != state(flight):
+            raise AssertionError("Failed event changed state")
+        if code == L and status == 0:
+            passenger = flight.passengers[pid]
+            assert passenger.luggage_checked and passenger.luggage_weight == weight, "Luggage state not saved"
+        log.append((code, pid, status, flight.booked_count(),
+                    flight.checked_in_count(), flight.boarded_count(), flight.phase))
+    return flight.phase, log
+
+
 def run(case, callback):
     name, capacity, events, snapshots = case
-    n = len(events)
-    arrays = [(C.c_int * n)(*(e[k] for e in events)) for k in range(3)]
     expected = [(*e[:2], *snapshot) for e, snapshot in zip(events, snapshots)]
     expected_phase = snapshots[-1][-1] if snapshots else 0
-    if callback:
-        log = []
+    try:
+        if callback:
+            log = []
+            def listener(*args):
+                log.append(args)
+            phase = a.run_events(capacity, events, listener)
+            # A listener is optional; processing must still work without one.
+            no_listener_phase = a.run_events(capacity, events)
+            actual = (phase, log, no_listener_phase)
+            check(name, actual, (expected_phase, expected, expected_phase))
+        else:
+            check(name, inspect_events(capacity, events), (expected_phase, expected))
+    except Exception as exc:
+        check(name, f"{type(exc).__name__}: {exc}", "No unexpected exception")
 
-        @Listener
-        def listener(*args):
-            log.append(args)
 
-        phase = lib.run_events(capacity, *arrays, n, listener)
-    else:
-        out = (C.c_int * (7 * n))()
-        phase = lib.inspect_events(capacity, *arrays, n, out)
-        log = [tuple(out[7*i:7*i+7]) for i in range(n)]
-    check(name, (phase, log), (expected_phase, expected))
+if __name__ == "__main__":
+    print("\nSTAGE 1 - Custom exception messages")
+    for cls, message in ERRORS:
+        try:
+            exc = cls()
+            check(cls.__name__, (isinstance(exc, Exception), str(exc)), (True, message))
+        except Exception as exc:
+            check(cls.__name__, str(exc), message)
 
+    print("\nSTAGE 2 - Flight methods and actual exception types")
+    for case in cases:
+        run(case, False)
 
-print('\nSTAGE 1 - Custom exception messages')
-for code in range(1, 13):
-    check(f'Exception message {code}', lib.check_message(code), 1)
+    print("\nSTAGE 3 - Event dispatch, recovery and callback")
+    for case in callback_cases:
+        run(case, True)
 
-print('\nSTAGE 2 - Flight methods and actual exception types')
-for case in cases:
-    run(case, False)
-
-print('\nSTAGE 3 - Event dispatch, recovery and callback')
-for case in callback_cases:
-    run(case, True)
-
-print(f'\nPassed: {passed}/{passed + failed}\nFailed: {failed}/{passed + failed}')
-sys.exit(1 if failed else 0)
+    print(f"\nPassed: {passed}/{passed + failed}\nFailed: {failed}/{passed + failed}")
+    sys.exit(1 if failed else 0)

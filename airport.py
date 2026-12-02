@@ -1,0 +1,132 @@
+# Event IDs and flight phases (do not change).
+BOOK_TICKET, CHECK_IN, CHECK_LUGGAGE, BOARD_PASSENGER, CLOSE_BOARDING, DEPARTURE = range(1, 7)
+OPEN, CLOSED, DEPARTED = range(3)
+
+
+# TODO 1: Give each custom exception its required default message.
+class InvalidWeightException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class OverweightException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class FlightFullException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class InvalidTicketException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class AlreadyCheckedInException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class CheckInRequiredException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class BoardingClosedException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class FlightDepartedException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class AlreadyBookedException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class AlreadyBoardedException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class LuggageRequiredException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class BoardingNotClosedException(Exception):
+    def __init__(self):
+        super().__init__("TODO")
+
+
+class Passenger:
+    def __init__(self):
+        self.checked_in = False
+        self.luggage_checked = False
+        self.luggage_weight = 0
+        self.boarded = False
+
+
+class Flight:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.phase = OPEN
+        self.passengers = {}
+
+    # Provided helpers (do not change).
+    def require_passenger(self, passenger_id):
+        if passenger_id not in self.passengers:
+            raise InvalidTicketException()
+        return self.passengers[passenger_id]
+
+    def booked_count(self):
+        return len(self.passengers)
+
+    def checked_in_count(self):
+        return sum(p.checked_in for p in self.passengers.values())
+
+    def boarded_count(self):
+        return sum(p.boarded for p in self.passengers.values())
+
+    # TODO 2: Reject closed or departed flights.
+    def require_open(self):
+        pass
+
+    # TODO 3: Validate and reserve a seat.
+    def book_ticket(self, passenger_id):
+        pass
+
+    # TODO 4: Validate and check in the passenger.
+    def check_in(self, passenger_id):
+        pass
+
+    # TODO 5: Validate and record luggage weight.
+    def check_luggage(self, passenger_id, weight):
+        pass
+
+    # TODO 6: Validate and board the passenger.
+    def board_passenger(self, passenger_id):
+        pass
+
+    # TODO 7: Implement both flight phase transitions.
+    def close_boarding(self):
+        pass
+
+    def departure(self):
+        pass
+
+    # TODO 8: Dispatch each event to its matching method.
+    def handle_event(self, event, passenger_id, weight):
+        pass
+
+
+# TODO 9: Process a list of (event, passenger_id, weight) tuples.
+# Catch exceptions, call the listener, and return the final phase.
+def run_events(capacity, events, listener=None):
+    flight = Flight(capacity)
+    return flight.phase
