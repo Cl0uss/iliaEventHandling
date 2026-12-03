@@ -2,66 +2,65 @@
 BOOK_TICKET, CHECK_IN, CHECK_LUGGAGE, BOARD_PASSENGER, CLOSE_BOARDING, DEPARTURE = range(1, 7)
 OPEN, CLOSED, DEPARTED = range(3)
 
-
 # TODO 1: Give each custom exception its required default message.
 class InvalidWeightException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Invalid luggage weight")
 
 
 class OverweightException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Luggage exceeds 23 kg")
 
 
 class FlightFullException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Flight is full")
 
 
 class InvalidTicketException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Invalid ticket")
 
 
 class AlreadyCheckedInException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Already checked in")
 
 
 class CheckInRequiredException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Check-in required")
 
 
 class BoardingClosedException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Boarding is closed")
 
 
 class FlightDepartedException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Flight has departed")
 
 
 class AlreadyBookedException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Ticket already booked")
 
 
 class AlreadyBoardedException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Already boarded")
 
 
 class LuggageRequiredException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Luggage check required")
 
 
 class BoardingNotClosedException(Exception):
     def __init__(self):
-        super().__init__("TODO")
+        super().__init__("Close boarding first")
 
 
 class Passenger:
@@ -95,26 +94,70 @@ class Flight:
 
     # TODO 2: Reject closed or departed flights.
     def require_open(self):
+        if self.phase == DEPARTED:
+            raise FlightDepartedException()
+        elif self.phase == CLOSED:
+            raise BoardingClosedException()
         pass
 
     # TODO 3: Validate and reserve a seat.
     def book_ticket(self, passenger_id):
-        pass
+        require_open(self)
+
+        if passenger_id <= 0:
+	        raise InvalidTicketException()
+        elif passanger_id in self.passengers:
+            raise AlreadyBookedException()
+        elif booked_count(self) >= self.capacity:
+            raise FlightFullException()
+				
+        self.passengers[passenger_id] = Passenger()
 
     # TODO 4: Validate and check in the passenger.
     def check_in(self, passenger_id):
-        pass
+        self.require_open()
+
+        passenger = require_passenger(passenger_id)
+
+        if passenger.checked_in:
+            raise AlreadyCheckedInException()
+
+        passenger.checked_in = True					
 
     # TODO 5: Validate and record luggage weight.
     def check_luggage(self, passenger_id, weight):
-        pass
+	    require_open()
+
+	    passenger = require_passenger(passenger_id)
+	    if passenger.boarded == True:
+	        raise AlreadyBoardedException() 
+	    elif passenger.checked_in == False:
+	        raise CheckInRequiredException() 
+	    elif passenger.luggage_weight < 0:
+	        raise InvalidWeightException() 
+	    elif passenger.luggage_weight > 23:
+	        raise OverWeightException()
+
+	    passenger.luggage_checked = True 
+	    passenger.luggage_weight = weight
 
     # TODO 6: Validate and board the passenger.
     def board_passenger(self, passenger_id):
-        pass
+	    require_open()
+        
+	    passenger = require_passenger(passenger_id)
+	    if passenger.boarded == True:
+	        raise AlreadyBoardedException()
+	    if passenger.checked_in == False:
+	        raise CheckInRequiredException() 
+	    if passenger.luggage_checked == False:
+	        raise LuggageRequiredException() 
+        
+	    passenger.boarded = True
 
     # TODO 7: Implement both flight phase transitions.
     def close_boarding(self):
+	    require_open(self)
         pass
 
     def departure(self):
