@@ -170,7 +170,7 @@ class Flight:
 
     def departure(self):
         if self.phase == OPEN:
-            raise BoardingClosedException()
+            raise BoardingNotClosedException()
         if self.phase == DEPARTED:
             raise FlightDepartedException()
         
@@ -199,10 +199,10 @@ class Flight:
 def run_events(capacity, events, listener=None):
     flight = Flight(capacity)
     
-    for i in events:
+    for event, passenger_id, weight in events:
         status = 0
         try:
-            flight.handle_event()
+            flight.handle_event(event, passenger_id, weight)
         except InvalidWeightException:
             status = 1
         except OverweightException:
@@ -232,6 +232,7 @@ def run_events(capacity, events, listener=None):
         except Exception:
             status = 99
         finally:
-            listener(i)
-        return
-    return flight.phase
+            if listener is not None:
+                listener(event, passenger_id, status, flight.booked_count(), flight.checked_in_count(), flight.boarded_count(), flight.phase)
+        return flight.phase    
+    
