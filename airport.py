@@ -102,23 +102,23 @@ class Flight:
             raise FlightDepartedException()
     # TODO 3: Validate and reserve a seat. 
     def book_ticket(self, passenger_id):
-        if self.passenger_id == 0 or self.passenger_id < 0:
+        self.require_open()
+        if passenger_id <= 0:
             raise InvalidTicketException()
-        if self.passengers >= self.capacity:
-            raise FlightFullException()
-        if self.passenger_id in self.passengers:
+        if passenger_id in self.passengers:
             raise AlreadyBookedException()
+        if len(self.passengers) >= self.capacity:
+            raise FlightFullException()
+        
         self.passengers[passenger_id] = Passenger()
         
 
     # TODO 4: Validate and check in the passenger.
     def check_in(self, passenger_id):
         self.require_open()
-        self.require_passenger(passenger_id)
-        for value in self.passengers:
-            if value.checked_in == True:
-                print("whatever")
-
+        if self.require_passenger(passenger_id).checked_in == True:
+            raise AlreadyCheckedInException()
+        self.require_passenger(passenger_id).checked_in = True
         
         
 
@@ -131,31 +131,107 @@ class Flight:
 
     # TODO 5: Validate and record luggage weight.
     def check_luggage(self, passenger_id, weight):
-        if self.luggage_checked == True:
-            raise LuggageRequiredException()
+        self.require_open()
+        self.require_passenger(passenger_id)
+        if self.passengers[passenger_id].boarded == True:
+            raise AlreadyBoardedException()
+        if self.passengers[passenger_id].checked_in == False:
+            raise CheckInRequiredException()
+        if weight < 0:
+            raise InvalidWeightException()
+        if weight > 23:
+            raise OverweightException()
+        self.passengers[passenger_id].luggage_weight = weight
+        self.passengers[passenger_id].luggage_checked = True
         
 
     # TODO 6: Validate and board the passenger.
     def board_passenger(self, passenger_id):
-        if self.boarded == True:
+        self.require_open()
+
+        passenger = self.require_passenger(passenger_id)
+
+        if passenger.boarded:
             raise AlreadyBoardedException()
+
+        if not passenger.checked_in:
+            raise CheckInRequiredException()
+
+        if not passenger.luggage_checked:
+            raise LuggageRequiredException()
+
+        passenger.boarded = True
 
     # TODO 7: Implement both flight phase transitions.
     def close_boarding(self):
-        if self.phase == OPEN:
-            self.phase = CLOSED
+        self.require_open()
+        self.phase = CLOSED
+
 
     def departure(self):
-        if self.phase == CLOSED:
-            self.phase = DEPARTED
+        if self.phase == OPEN:
+            raise BoardingClosedException()
+        if self.phase == DEPARTED:
+            raise FlightDepartedException()
+        
+        self.phase = DEPARTED
 
     # TODO 8: Dispatch each event to its matching method.
     def handle_event(self, event, passenger_id, weight):
-        pass
+        if event == BOOK_TICKET:
+            self.book_ticket(passenger_id)
+        elif event == CHECK_IN:
+            self.check_in(passenger_id)
+        elif event == CHECK_LUGGAGE:
+            self.check_luggage(passenger_id, weight)
+        elif event == BOARD_PASSENGER:
+            self.board_passenger(passenger_id)
+        elif event == CLOSE_BOARDING:
+            self.close_boarding()
+        elif event == DEPARTURE:
+            self.departure()
+        else:
+            raise ValueError("Unknown event")
 
 
 # TODO 9: Process a list of (event, passenger_id, weight) tuples.
 # Catch exceptions, call the listener, and return the final phase.
 def run_events(capacity, events, listener=None):
     flight = Flight(capacity)
+    
+    for i in events:
+        status = 0
+        try:
+            flight.handle_event()
+        except InvalidWeightException:
+            status = 1
+        except OverweightException:
+            status = 2
+        except FlightFullException:
+            status = 3
+        except InvalidTicketException:
+            status = 4
+        except AlreadyCheckedInException:
+            status = 5
+        except CheckInRequiredException:
+            status = 6
+        except BoardingClosedException:
+            status = 7
+        except FlightDepartedException:
+            status = 8
+        except AlreadyBookedException:
+            status = 9
+        except AlreadyBoardedException:
+            status = 10
+        except LuggageRequiredException:
+            status = 11
+        except BoardingNotClosedException:
+            status = 12
+        except ValueError:
+            status = 13
+        except Exception:
+            status = 99
+        finally:
+            listener(i)
+        return
     return flight.phase
