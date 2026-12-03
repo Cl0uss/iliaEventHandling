@@ -107,7 +107,7 @@ class Flight:
 	        raise InvalidTicketException()
         if passenger_id in self.passengers:
             raise AlreadyBookedException()
-        if booked_count(self) >= self.capacity:
+        if self.booked_count() >= self.capacity:
             raise FlightFullException()
 				
         self.passengers[passenger_id] = Passenger()
@@ -128,9 +128,9 @@ class Flight:
 	    self.require_open()
 
 	    passenger = self.require_passenger(passenger_id)
-	    if passenger.boarded == True:
+	    if passenger.boarded:
 	        raise AlreadyBoardedException() 
-	    if passenger.checked_in == False:
+	    if not passenger.checked_in:
 	        raise CheckInRequiredException() 
 	    if weight < 0:
 	        raise InvalidWeightException() 
@@ -145,11 +145,11 @@ class Flight:
 	    self.require_open()
         
 	    passenger = self.require_passenger(passenger_id)
-	    if passenger.boarded == True:
+	    if passenger.boarded:
 	        raise AlreadyBoardedException()
-	    if passenger.checked_in == False:
+	    if not passenger.checked_in:
 	        raise CheckInRequiredException() 
-	    if passenger.luggage_checked == False:
+	    if not passenger.luggage_checked:
 	        raise LuggageRequiredException() 
         
 	    passenger.boarded = True
@@ -168,16 +168,51 @@ class Flight:
 
     # TODO 8: Dispatch each event to its matching method.
     def handle_event(self, event, passenger_id, weight):
-	    book_ticket(passenger_id)
-	    check_in(passenger_id)
-	    check_luggage(passenger_id, weight)
-	    board_passenger(passenger_id) 
-	    close_boarding() 
-	    departure()		
+        if event == 1:
+	        book_ticket(passenger_id)
+        if event == 2:
+	        check_in(passenger_id)
+        if event == 3:
+	        check_luggage(passenger_id, weight)
+        if event == 4:
+	        board_passenger(passenger_id) 
+        if event == 5:
+	        close_boarding(self) 
+        if event == 6:
+	        departure()		
+        else:
+            raise ValueError("Unknown event")
 
 
 # TODO 9: Process a list of (event, passenger_id, weight) tuples.
 # Catch exceptions, call the listener, and return the final phase.
 def run_events(capacity, events, listener=None):
-    flight = Flight(capacity)
+    try flight = Flight(capacity):
+
+
+    except InvalidWeightException():
+        status = 1 
+    except OverweightException():
+        status = 2 
+    except FlightFullException():
+        status = 3
+    except InvalidTicketException():
+        status = 4
+    except AlreadyCheckedInException():
+        status = 5
+    except CheckInRequiredException():
+        status = 6
+    except BoardingClosedException():
+        status = 7
+    except FlightDepartedException():
+        status = 8
+    except AlreadyBookedException():
+        status = 9
+    except AlreadyBoardedException():
+        status = 10
+    except LuggageRequiredException():
+        status = 11
+    except BoardingNotClosedException():
+        status = 12
+
     return flight.phase
