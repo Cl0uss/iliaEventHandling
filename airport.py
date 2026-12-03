@@ -234,5 +234,5 @@ def run_events(capacity, events, listener=None):
         finally:
             if listener is not None:
                 listener(event, passenger_id, status, flight.booked_count(), flight.checked_in_count(), flight.boarded_count(), flight.phase)
-        return flight.phase    
+    return flight.phase    
     
