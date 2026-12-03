@@ -71,8 +71,7 @@ class Passenger:
         self.luggage_weight = 0
         self.boarded = False
 
-# BOOK_TICKET, CHECK_IN, CHECK_LUGGAGE, BOARD_PASSENGER, CLOSE_BOARDING, DEPARTURE = range(1, 7)
-#OPEN, CLOSED, DEPARTED = range(3)
+
 
 class Flight:
     def __init__(self, capacity):
@@ -103,29 +102,52 @@ class Flight:
             raise FlightDepartedException()
     # TODO 3: Validate and reserve a seat. 
     def book_ticket(self, passenger_id):
-        if self.phase == BOOK_TICKET:
+        if self.passenger_id == 0 or self.passenger_id < 0:
+            raise InvalidTicketException()
+        if self.passengers >= self.capacity:
+            raise FlightFullException()
+        if self.passenger_id in self.passengers:
             raise AlreadyBookedException()
+        self.passengers[passenger_id] = Passenger()
+        
 
     # TODO 4: Validate and check in the passenger.
     def check_in(self, passenger_id):
-        if self.phase == CHECK_IN:
-            raise AlreadyCheckedInException()
-        pass
+        self.require_open()
+        self.require_passenger(passenger_id)
+        for value in self.passengers:
+            if value.checked_in == True:
+                print("whatever")
+
+        
+        
+
+# BOOK_TICKET, CHECK_IN, CHECK_LUGGAGE, BOARD_PASSENGER, CLOSE_BOARDING, DEPARTURE = range(1, 7)
+#OPEN, CLOSED, DEPARTED = range(3)
+#    def __init__(self, capacity):
+ #       self.capacity = capacity
+#        self.phase = OPEN
+  #      self.passengers = {}
 
     # TODO 5: Validate and record luggage weight.
     def check_luggage(self, passenger_id, weight):
-        raise LuggageRequiredException()
+        if self.luggage_checked == True:
+            raise LuggageRequiredException()
+        
 
     # TODO 6: Validate and board the passenger.
     def board_passenger(self, passenger_id):
-        pass
+        if self.boarded == True:
+            raise AlreadyBoardedException()
 
     # TODO 7: Implement both flight phase transitions.
     def close_boarding(self):
-        pass
+        if self.phase == OPEN:
+            self.phase = CLOSED
 
     def departure(self):
-        pass
+        if self.phase == CLOSED:
+            self.phase = DEPARTED
 
     # TODO 8: Dispatch each event to its matching method.
     def handle_event(self, event, passenger_id, weight):
