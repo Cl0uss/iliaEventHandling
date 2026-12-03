@@ -101,11 +101,11 @@ class Flight:
 
     # TODO 3: Validate and reserve a seat.
     def book_ticket(self, passenger_id):
-        require_open(self)
+        self.require_open()
 
         if passenger_id <= 0:
 	        raise InvalidTicketException()
-        if passanger_id in self.passengers:
+        if passenger_id in self.passengers:
             raise AlreadyBookedException()
         if booked_count(self) >= self.capacity:
             raise FlightFullException()
@@ -116,7 +116,7 @@ class Flight:
     def check_in(self, passenger_id):
         self.require_open()
 
-        passenger = require_passenger(passenger_id)
+        passenger = self.require_passenger(passenger_id)
 
         if passenger.checked_in:
             raise AlreadyCheckedInException()
@@ -125,26 +125,26 @@ class Flight:
 
     # TODO 5: Validate and record luggage weight.
     def check_luggage(self, passenger_id, weight):
-	    require_open()
+	    self.require_open()
 
-	    passenger = require_passenger(passenger_id)
+	    passenger = self.require_passenger(passenger_id)
 	    if passenger.boarded == True:
 	        raise AlreadyBoardedException() 
 	    if passenger.checked_in == False:
 	        raise CheckInRequiredException() 
-	    if passenger.luggage_weight < 0:
+	    if weight < 0:
 	        raise InvalidWeightException() 
-	    if passenger.luggage_weight > 23:
-	        raise OverWeightException()
+	    if weight > 23:
+	        raise OverweightException()
 
 	    passenger.luggage_checked = True 
 	    passenger.luggage_weight = weight
 
     # TODO 6: Validate and board the passenger.
     def board_passenger(self, passenger_id):
-	    require_open()
+	    self.require_open()
         
-	    passenger = require_passenger(passenger_id)
+	    passenger = self.require_passenger(passenger_id)
 	    if passenger.boarded == True:
 	        raise AlreadyBoardedException()
 	    if passenger.checked_in == False:
@@ -156,7 +156,7 @@ class Flight:
 
     # TODO 7: Implement both flight phase transitions.
     def close_boarding(self):
-	    require_open(self)
+	    self.require_open()
 	    self.phase = CLOSED 
 
     def departure(self): 
