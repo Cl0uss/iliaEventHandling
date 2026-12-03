@@ -96,9 +96,8 @@ class Flight:
     def require_open(self):
         if self.phase == DEPARTED:
             raise FlightDepartedException()
-        elif self.phase == CLOSED:
+        if self.phase == CLOSED:
             raise BoardingClosedException()
-        pass
 
     # TODO 3: Validate and reserve a seat.
     def book_ticket(self, passenger_id):
@@ -106,9 +105,9 @@ class Flight:
 
         if passenger_id <= 0:
 	        raise InvalidTicketException()
-        elif passanger_id in self.passengers:
+        if passanger_id in self.passengers:
             raise AlreadyBookedException()
-        elif booked_count(self) >= self.capacity:
+        if booked_count(self) >= self.capacity:
             raise FlightFullException()
 				
         self.passengers[passenger_id] = Passenger()
@@ -131,11 +130,11 @@ class Flight:
 	    passenger = require_passenger(passenger_id)
 	    if passenger.boarded == True:
 	        raise AlreadyBoardedException() 
-	    elif passenger.checked_in == False:
+	    if passenger.checked_in == False:
 	        raise CheckInRequiredException() 
-	    elif passenger.luggage_weight < 0:
+	    if passenger.luggage_weight < 0:
 	        raise InvalidWeightException() 
-	    elif passenger.luggage_weight > 23:
+	    if passenger.luggage_weight > 23:
 	        raise OverWeightException()
 
 	    passenger.luggage_checked = True 
@@ -158,14 +157,23 @@ class Flight:
     # TODO 7: Implement both flight phase transitions.
     def close_boarding(self):
 	    require_open(self)
-        pass
+	    self.phase = CLOSED 
 
-    def departure(self):
-        pass
+    def departure(self): 
+	    if self.phase == DEPARTED:
+	        raise FlightDepartedException() 
+	    if self.phase == OPEN:
+	        raise BoardingNotClosedException() 
+	    self.phase = DEPARTED
 
     # TODO 8: Dispatch each event to its matching method.
     def handle_event(self, event, passenger_id, weight):
-        pass
+	    book_ticket(passenger_id)
+	    check_in(passenger_id)
+	    check_luggage(passenger_id, weight)
+	    board_passenger(passenger_id) 
+	    close_boarding() 
+	    departure()		
 
 
 # TODO 9: Process a list of (event, passenger_id, weight) tuples.
